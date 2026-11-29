@@ -11,7 +11,8 @@ test('answers with sources and restores the conversation after refresh', async (
   await page.getByRole('button', { name: 'Send message' }).click();
   await expect(page.getByText('Company VPN supports managed macOS laptops. [1]')).toBeVisible();
   await page.locator('summary').click();
-  await expect(page.getByText('Source: synthetic:test')).toBeVisible();
+  await expect(page.locator('details[open] p')).toHaveText('Company VPN supports managed macOS laptops.');
+  await expect(page.getByText(/synthetic:test/)).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Message' }).fill('Does it work on Mac?');
   await page.getByRole('button', { name: 'Send message' }).click();
   await expect(page.getByText('Company VPN supports managed macOS laptops. [1]')).toHaveCount(2);

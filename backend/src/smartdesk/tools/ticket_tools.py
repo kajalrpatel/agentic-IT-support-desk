@@ -1,5 +1,5 @@
-from dataclasses import asdict
 import re
+from dataclasses import asdict
 from difflib import get_close_matches
 
 from smartdesk.application.conversation_models import ChatResponse, Draft, TicketView
@@ -7,12 +7,41 @@ from smartdesk.application.ticket_service import TicketService
 from smartdesk.domain.support_models import Identity, ServiceError
 from smartdesk.workflows.conversation_state import ChatState
 
-
 _STATUS_WORDS = {
-    "a", "about", "all", "an", "any", "can", "check", "could", "do", "for",
-    "give", "have", "i", "is", "latest", "me", "my", "of", "on", "please",
-    "show", "status", "tell", "the", "there", "ticket", "tickets", "update",
-    "updates", "was", "what", "whats", "with", "you",
+    "a",
+    "about",
+    "all",
+    "an",
+    "any",
+    "can",
+    "check",
+    "could",
+    "do",
+    "for",
+    "give",
+    "have",
+    "i",
+    "is",
+    "latest",
+    "me",
+    "my",
+    "of",
+    "on",
+    "please",
+    "show",
+    "status",
+    "tell",
+    "the",
+    "there",
+    "ticket",
+    "tickets",
+    "update",
+    "updates",
+    "was",
+    "what",
+    "whats",
+    "with",
+    "you",
 }
 _ISSUE_ALIASES = {"revovery": "recovery", "recover": "recovery", "reset": "recovery"}
 
