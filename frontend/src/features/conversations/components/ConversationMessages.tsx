@@ -41,7 +41,6 @@ export function ConversationMessages({
                       <BookOpen size={13} />[{i + 1}] {c.title}
                     </summary>
                     <p>{c.excerpt}</p>
-                    <small>Source: {c.source}</small>
                   </details>
                 ))}
               </div>

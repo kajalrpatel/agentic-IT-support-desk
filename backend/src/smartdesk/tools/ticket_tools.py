@@ -1,9 +1,43 @@
 from dataclasses import asdict
+import re
+from difflib import get_close_matches
 
 from smartdesk.application.conversation_models import ChatResponse, Draft, TicketView
 from smartdesk.application.ticket_service import TicketService
 from smartdesk.domain.support_models import Identity, ServiceError
 from smartdesk.workflows.conversation_state import ChatState
+
+
+_STATUS_WORDS = {
+    "a", "about", "all", "an", "any", "can", "check", "could", "do", "for",
+    "give", "have", "i", "is", "latest", "me", "my", "of", "on", "please",
+    "show", "status", "tell", "the", "there", "ticket", "tickets", "update",
+    "updates", "was", "what", "whats", "with", "you",
+}
+_ISSUE_ALIASES = {"revovery": "recovery", "recover": "recovery", "reset": "recovery"}
+
+
+def _issue_words(value: str) -> set[str]:
+    return {
+        _ISSUE_ALIASES.get(word, word)
+        for word in re.findall(r"[a-z0-9]+", value.lower())
+        if word not in _STATUS_WORDS
+    }
+
+
+def _matching_tickets(query: str, available: list) -> list:
+    requested = _issue_words(query)
+    if not requested:
+        return available
+    matches = []
+    for ticket in available:
+        subject = _issue_words(ticket.summary)
+        if all(
+            word in subject or get_close_matches(word, subject, n=1, cutoff=0.85)
+            for word in requested
+        ):
+            matches.append(ticket)
+    return matches
 
 
 def build_ticket_nodes(tickets: TicketService):
@@ -70,13 +104,21 @@ def build_ticket_nodes(tickets: TicketService):
         if ticket_id:
             found = [tickets.detail(identity, ticket_id.upper())]
         else:
-            found = tickets.list(identity)
+            available = tickets.list(identity)
+            found = _matching_tickets(state["text"], available)
             if len(found) == 1:
                 found = [tickets.detail(identity, found[0].id)]
+            elif available and not found:
+                return {
+                    "response": ChatResponse(
+                        text="I couldn't match that description. Here are your tickets. Please choose one.",
+                        tickets=[TicketView.model_validate(asdict(t)) for t in available],
+                    ).model_dump()
+                }
         text = (
             "No tickets were found for your account."
             if not found
-            else "Here are your tickets. Please choose one and I'll help you check the details."
+            else "I found multiple matching tickets. Please choose one and I'll check its details."
             if len(found) > 1
             else f"Here's the latest update: {found[0].id} is {found[0].status}."
         )

@@ -1,9 +1,11 @@
 from uuid import uuid4
+from smartdesk.domain.support_models import Ticket
 
 import pytest
 
 from smartdesk.api.api_schemas import ApprovalInput, Draft, MessageInput
 from smartdesk.application.chat_service import ChatService
+from smartdesk.application.ticket_service import employee_label
 from smartdesk.domain.support_models import Identity, ServiceError
 from smartdesk.rag.query_pipeline import QueryPipeline
 from smartdesk.workflows.conversation_workflow import build_graph
@@ -146,6 +148,29 @@ def test_single_ticket_returns_current_comments(system):
     approve(system, draft.draft_version)
     reply = send(system, "Ticket status")
     assert reply.tickets[0].comments == ["Replacement ordered."]
+
+
+def test_status_by_issue_returns_only_matching_ticket(system):
+    label = employee_label(system.identity.email)
+    system.provider.created.extend(
+        [
+            (Ticket("IT-1", "Password recovery", "In Progress", "https://example.com/1"), "", label),
+            (Ticket("IT-2", "Printer access", "Open", "https://example.com/2"), "", label),
+        ]
+    )
+    reply = send(system, "Any update on my password revovery ticket?")
+    assert [ticket.id for ticket in reply.tickets] == ["IT-1"]
+    assert "In Progress" in reply.text
+
+
+def test_status_by_unknown_issue_lists_all_owned_tickets(system):
+    for index, title in enumerate(["Printer access", "VPN issue", "Laptop repair"], start=1):
+        owner = system.identity.email if index < 3 else "other@example.com"
+        ticket = Ticket(f"IT-{index}", title, "Open", f"https://example.com/{index}")
+        system.provider.created.append((ticket, "", employee_label(owner)))
+    reply = send(system, "Any update on my password recovery ticket?")
+    assert {ticket.id for ticket in reply.tickets} == {"IT-1", "IT-2"}
+    assert "choose one" in reply.text
 
 
 def test_status_outage_is_not_no_tickets(system):

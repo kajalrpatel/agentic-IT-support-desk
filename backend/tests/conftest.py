@@ -38,7 +38,7 @@ class FakeModel:
             intent = "greeting"
         if "create" in message or "prepare" in message:
             intent = "ticket"
-        if "status" in message or "details for" in message:
+        if "status" in message or "details for" in message or "update on" in message:
             intent = "status"
         query = (
             "company VPN macOS support"
